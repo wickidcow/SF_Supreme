@@ -1,5 +1,11 @@
 # Changelog
 
+## Supreme Legacy 1.0.22 — maintained startup notice
+
+- Include maintained startup notice with original contributor credit.
+- Synchronize release metadata and candidate verification artifact names. Preserve all existing generator, armor, storage and historical item identity safeguards.
+- Unpublished until exact-source verification and coordinated release acceptance.
+
 ## Unreleased — Supreme armor effects and enchant compatibility
 
 - Resolve old Supreme potion configuration keys to modern registry effects, including Resistance, Strength and Haste; validate every configured potion key and ensure tooltip text matches the applied effect.
