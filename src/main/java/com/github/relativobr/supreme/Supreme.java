@@ -165,6 +165,7 @@ public class Supreme extends JavaPlugin implements SlimefunAddon {
   public void onEnable() {
 
     instance = this;
+    getLogger().info("Maintained by wickidcow | Report issues: " + getBugTrackerURL());
 
     Supreme.inst().log(Level.INFO, "########################################");
     Supreme.inst().log(Level.INFO, "      Supreme - By RelativoBR      ");
@@ -237,7 +238,7 @@ public class Supreme extends JavaPlugin implements SlimefunAddon {
 
   @Override
   public String getBugTrackerURL() {
-    return "";
+    return "https://github.com/wickidcow/SF_Supreme/issues";
   }
 
   @Override
