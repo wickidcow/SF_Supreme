@@ -127,21 +127,41 @@ public final class SupremeNativeTechProbe extends JavaPlugin {
             "no-power control advanced the actual generator");
         require(freshCount(menu, outputs, distinctSlot, cheat) == 0, "output without charge");
 
-        int paidSteps = 0;
-        for (int n = 0; n < 20 && freshCount(menu, outputs, distinctSlot, cheat) == 0; n++) {
+        // Six paid ticks followed by exactly one delivery tick. Do not silently
+        // start another cycle if the first delivery is routed into the wrong slot.
+        Files.write(receipt("distinct-before.bin"), distinctBefore);
+        Files.write(receipt("fresh-reference-before.bin"), cheat.serializeAsBytes());
+        for (int step = 0; step < initial; step++) {
             generator.setCharge(location, generator.getCapacity());
             int before = generator.getCharge(location);
             int progress = generator.getProgressTime(location.getBlock());
             generator.tick(location.getBlock());
-            if (generator.getProgressTime(location.getBlock()) < progress) {
-                require(generator.getCharge(location) < before, "progress without energy consumption");
-                paidSteps++;
+            require(generator.getProgressTime(location.getBlock()) == progress - 1,
+                "unexpected paid progress at step " + step);
+            require(generator.getCharge(location) < before, "progress without energy consumption");
+            require(freshCount(menu, outputs, distinctSlot, cheat) == 0, "output before cycle completed");
+            require(Arrays.equals(distinctBefore, menu.getItemInSlot(distinctSlot).serializeAsBytes()),
+                "same-ID distinct output changed before delivery");
+        }
+        require(generator.getProgressTime(location.getBlock()) == 0, "cycle did not finish");
+        generator.setCharge(location, 0);
+        generator.tick(location.getBlock()); // completed cycle delivers without another paid step
+        require(generator.getCharge(location) == 0, "delivery charged extra energy");
+        // Retain actual native evidence even when the negative control fails.
+        StringBuilder delivery = new StringBuilder();
+        for (int i : outputs) {
+            var stack = menu.getItemInSlot(i);
+            if (!empty(stack)) {
+                Files.write(receipt("delivery-slot-" + i + ".bin"), stack.serializeAsBytes());
+                delivery.append("slot=").append(i).append(" amount=").append(stack.getAmount())
+                    .append(" freshSimilar=").append(cheat.isSimilar(stack)).append('\n');
             }
         }
-        require(paidSteps == 6, "unexpected powered progress steps: " + paidSteps);
-        require(freshCount(menu, outputs, distinctSlot, cheat) == AMOUNT, "actual produced quantity differs");
+        Files.writeString(receipt("delivery-state.txt"), delivery.toString());
+        getLogger().info("SUPREME_NATIVE_TECH_DELIVERY " + delivery.toString().replace('\n', ';'));
         require(Arrays.equals(distinctBefore, menu.getItemInSlot(distinctSlot).serializeAsBytes()),
-            "same-ID distinct output changed");
+            "same-ID distinct output changed on first delivery: " + delivery.toString().replace('\n', ';'));
+        require(freshCount(menu, outputs, distinctSlot, cheat) == AMOUNT, "actual produced quantity differs");
         require(Arrays.equals(cardBefore, menu.getItemInSlot(cardSlot).serializeAsBytes()), "card mutated");
         require(Arrays.equals(templateBefore, registered.getItem().serializeAsBytes()), "registered template mutated");
         require(Arrays.equals(recipeBefore, registered.getRecipeOutput().serializeAsBytes()), "registered recipe mutated");
