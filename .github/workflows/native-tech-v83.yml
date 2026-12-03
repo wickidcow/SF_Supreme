@@ -1,0 +1,64 @@
+name: Supreme published v83 native Tech Generator identity
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actual-generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: paper-1.21.11-132
+            java: '21'
+            sha256: 5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba
+          - runtime: paper-26.2-129
+            java: '25'
+            sha256: b1d8f6bfa1b6101fa8e947b53041cb3bdf5540e7b83b6547ca19ba7edefeb083
+          - runtime: paper-26.3-145
+            java: '25'
+            sha256: 64bc3219f7ee2a23ad79690c911bfc35767b2ce7383c78aa191980f7e383426a
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Download exact immutable released inputs
+        env:
+          PAPER_SHA: ${{ matrix.sha256 }}
+          PAPER_RUNTIME: ${{ matrix.runtime }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p inputs
+          curl -fsSL --retry 5 --retry-all-errors -o inputs/core.jar https://github.com/wickidcow/Slimefun-Legacy/releases/download/v4.1.83/Slimefun-Legacy4.1.83.jar
+          curl -fsSL --retry 5 --retry-all-errors -o inputs/supreme.jar https://github.com/wickidcow/SF_Supreme/releases/download/v1.0.22/SF_Supreme1.0.22.jar
+          curl -fsSL --retry 5 --retry-all-errors -o inputs/server.jar "https://fill-data.papermc.io/v1/objects/$PAPER_SHA/$PAPER_RUNTIME.jar"
+          printf '%s  %s\n' "$PAPER_SHA" inputs/server.jar | sha256sum -c -
+      - name: Run actual registered machine and restart
+        env:
+          PAPER_RUNTIME: ${{ matrix.runtime }}
+        run: |
+          python3 scripts/runtime/native-tech/run_probe.py --core inputs/core.jar --addon inputs/supreme.jar --server inputs/server.jar --runtime "$PAPER_RUNTIME" --work native-tech
+      - name: Retain bounded native evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: supreme-native-tech-${{ matrix.runtime }}
+          path: |
+            native-tech/bootstrap.log
+            native-tech/console-*.log
+            native-tech/native-tech-evidence.json
+            native-tech/plugins/SupremeNativeTechProbe/
+            scripts/runtime/native-tech/
+          if-no-files-found: warn
+          retention-days: 30
