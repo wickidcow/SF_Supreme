@@ -1,7 +1,9 @@
-name: Supreme published v83 native Tech Generator identity
+name: Supreme published v83 unchanged failing witness
 
 on:
-  pull_request:
+  # Published v83 retains the reproduced physical-stack defect. The automatic
+  # paired baseline/candidate gate is native-tech-candidate.yml; this original
+  # runner remains available to reproduce its historical failing witness.
   workflow_dispatch:
 
 permissions:
